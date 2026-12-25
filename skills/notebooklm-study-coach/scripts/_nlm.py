@@ -112,10 +112,16 @@ def is_youtube(url):
 
 
 def norm_title(s):
-    """Loose title key: ascii, lowercase, no punctuation, no leading article, first 6 words."""
-    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    """Loose title key: lowercase, no punctuation, no Latin accents, no leading article, first 6 words.
+
+    Letters of every alphabet are kept. Dropping them would make "AI 入門" and "AI 戦略" the same title."""
+    s = unicodedata.normalize("NFKD", s or "")
+    # Accents come off Latin letters only (café = cafe). Elsewhere marks change the letter: が/か, й/и, Hindi vowels.
+    s = re.sub(r"([A-Za-z])[\u0300-\u036f]+", r"\1", s)
+    s = unicodedata.normalize("NFC", s).lower()
     s = re.sub(r"\.(epub|pdf|txt|md|docx|azw3|mobi|pptx|csv)$", "", s)
-    s = re.sub(r"[^a-z0-9 ]+", " ", s.replace("'", "").replace("’", ""))
+    s = s.replace("'", "").replace("’", "")
+    s = "".join(c if unicodedata.category(c)[0] in "LMN" else " " for c in s if unicodedata.category(c) != "Cf")
     s = re.sub(r"^(the|a|an) ", "", re.sub(r"\s+", " ", s).strip())
     return " ".join(s.split()[:6])
 

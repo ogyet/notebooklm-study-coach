@@ -9,6 +9,7 @@ Uses only list / source list / artifact list / note list.
 """
 import argparse
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +30,9 @@ def matches(want, have):
     short, long_ = (w, h) if len(w) <= len(h) else (h, w)
     if long_[:len(short)] != short:
         return False
-    return len(short) >= 2 or len(short[0]) >= 5
+    # Chinese, Japanese and Korean pack a whole title into a few characters, so 3 are enough there.
+    enough = 3 if re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]", short[0]) else 5
+    return len(short) >= 2 or len(short[0]) >= enough
 
 
 def main():
